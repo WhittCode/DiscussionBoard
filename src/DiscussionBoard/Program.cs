@@ -11,8 +11,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Serilog;
-using Serilog.Formatting.Compact;
 
 namespace DiscussionBoard
 {
@@ -27,14 +27,13 @@ namespace DiscussionBoard
                 "Logs",
                 "discussionboard-.json");
 
-            builder.Services.AddSerilog((services, configuration) =>
+            builder.Configuration[
+                "Serilog:WriteTo:1:Args:configure:0:Args:path"] = logPath;
+
+            builder.Host.UseSerilog((context, services, configuration) =>
                 configuration
-                    .WriteTo.Console()
-                    .WriteTo.File(
-                        new RenderedCompactJsonFormatter(),
-                        logPath,
-                        rollingInterval: RollingInterval.Day,
-                        shared: true)
+                    .ReadFrom.Configuration(context.Configuration)
+                    .ReadFrom.Services(services)
             );
 
             var connectionString =
@@ -47,13 +46,11 @@ namespace DiscussionBoard
 
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-
             builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
                     options.SignIn.RequireConfirmedAccount =
                         !builder.Environment.IsDevelopment())
                 .AddRoles<IdentityRole>()
                 .AddEntityFrameworkStores<ApplicationDbContext>();
-
 
             builder.Services.AddAuthorization(options =>
             {
@@ -66,7 +63,6 @@ namespace DiscussionBoard
                             new IsOwnerOrAdminRequirement());
                     });
             });
-
 
             builder.Services.AddScoped<
                 Microsoft.AspNetCore.Authorization.IAuthorizationHandler,
@@ -88,10 +84,12 @@ namespace DiscussionBoard
             builder.Services.AddScoped<IUserProfileService, UserProfileService>();
             builder.Services.AddScoped<ForumService>();
             builder.Services.AddScoped<DiscussionThreadService>();
+
             builder.Services.AddScoped<IDiscussionThreadService>(
                 services => services.GetRequiredService<DiscussionThreadService>());
 
             builder.Services.AddScoped<PostService>();
+
             builder.Services.AddScoped<IPostService>(
                 services => services.GetRequiredService<PostService>());
 
@@ -111,9 +109,12 @@ namespace DiscussionBoard
                 app.UseHsts();
             }
 
-            app.UseHttpsRedirection();
-            app.UseRouting();
+            if (!app.Environment.IsDevelopment())
+            {
+                app.UseHttpsRedirection();
+            }
 
+            app.UseRouting();
 
             app.Use(async (context, next) =>
             {
@@ -144,6 +145,3 @@ namespace DiscussionBoard
         }
     }
 }
-
-
-

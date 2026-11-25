@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -22,8 +23,9 @@ public class DiscussionThreadService : IDiscussionThreadService
     private readonly ApplicationDbContext _context;
     private readonly ILogger<DiscussionThreadService>? _logger;
 
-
-    public DiscussionThreadService(ApplicationDbContext context, ILogger<DiscussionThreadService> logger)
+    public DiscussionThreadService(
+        ApplicationDbContext context,
+        ILogger<DiscussionThreadService> logger)
     {
         _context = context;
         _logger = logger;
@@ -46,12 +48,10 @@ public class DiscussionThreadService : IDiscussionThreadService
 
     public async Task<IEnumerable<DiscussionThread>> GetForForumAsync(int forumId)
     {
-
         var threads = await _context.DiscussionThreads
             .Include(t => t.ApplicationUser)
             .Where(t => t.ForumId == forumId && !t.IsDeleted)
             .ToListAsync();
-
 
         return threads
             .OrderByDescending(t => t.CreatedAt)
@@ -64,10 +64,22 @@ public class DiscussionThreadService : IDiscussionThreadService
         {
             _context.DiscussionThreads.Add(thread);
             await _context.SaveChangesAsync();
+
+            // Log success only after the database save completes.
+            _logger?.LogInformation(
+                "Discussion thread created successfully. ThreadId: {ThreadId}, ForumId: {ForumId}, UserId: {UserId}",
+                thread.Id,
+                thread.ForumId,
+                thread.ApplicationUserId);
         }
         catch (Exception ex)
         {
-            _logger?.LogError(ex, "Failed to create thread titled {Title}", thread.Title);
+            _logger?.LogError(
+                ex,
+                "Failed to create discussion thread for ForumId: {ForumId}, UserId: {UserId}",
+                thread.ForumId,
+                thread.ApplicationUserId);
+
             throw;
         }
     }
@@ -76,9 +88,14 @@ public class DiscussionThreadService : IDiscussionThreadService
     {
         try
         {
-            var existing = await _context.DiscussionThreads.FirstOrDefaultAsync(t => t.Id == thread.Id && !t.IsDeleted);
-            if (existing == null) throw new KeyNotFoundException("Thread targets missing entity context.");
+            var existing = await _context.DiscussionThreads
+                .FirstOrDefaultAsync(t => t.Id == thread.Id && !t.IsDeleted);
 
+            if (existing == null)
+            {
+                throw new KeyNotFoundException(
+                    "Thread targets missing entity context.");
+            }
 
             existing.Title = thread.Title;
             existing.Content = thread.Content;
@@ -87,7 +104,11 @@ public class DiscussionThreadService : IDiscussionThreadService
         }
         catch (Exception ex)
         {
-            _logger?.LogError(ex, "Failed to update target details configuration for ID {Id}", thread.Id);
+            _logger?.LogError(
+                ex,
+                "Failed to update discussion thread with ID {ThreadId}",
+                thread.Id);
+
             throw;
         }
     }

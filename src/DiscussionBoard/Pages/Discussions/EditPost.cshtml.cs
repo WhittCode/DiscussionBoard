@@ -1,9 +1,12 @@
-﻿using DiscussionBoard.Authorization;
+﻿
+using System.Security.Claims;
+using DiscussionBoard.Authorization;
 using DiscussionBoard.Models;
 using DiscussionBoard.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Logging;
 
 namespace DiscussionBoard.Pages;
 
@@ -12,13 +15,16 @@ public class EditPostModel : PageModel
 {
     private readonly IPostService _postService;
     private readonly IApplicationAuthorizationService _authorizationService;
+    private readonly ILogger<EditPostModel>? _logger;
 
     public EditPostModel(
         IPostService postService,
-        IApplicationAuthorizationService authorizationService)
+        IApplicationAuthorizationService authorizationService,
+        ILogger<EditPostModel>? logger = null)
     {
         _postService = postService;
         _authorizationService = authorizationService;
+        _logger = logger;
     }
 
     [BindProperty]
@@ -32,7 +38,10 @@ public class EditPostModel : PageModel
             return NotFound();
 
         if (!await _authorizationService.CanEditAsync(User, post))
+        {
+            LogEditDenied(threadId, postId);
             return Forbid();
+        }
 
         Input = new DiscussionEditViewModel
         {
@@ -51,7 +60,10 @@ public class EditPostModel : PageModel
             return NotFound();
 
         if (!await _authorizationService.CanEditAsync(User, post))
+        {
+            LogEditDenied(threadId, postId);
             return Forbid();
+        }
 
         if (!ModelState.IsValid)
             return Page();
@@ -65,4 +77,17 @@ public class EditPostModel : PageModel
             "/Discussions/Details",
             new { threadId });
     }
+
+    private void LogEditDenied(int threadId, int postId)
+    {
+        string userId =
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
+
+        _logger?.LogWarning(
+            "Post edit denied. UserId: {UserId}, PostId: {PostId}, ThreadId: {ThreadId}",
+            userId,
+            postId,
+            threadId);
+    }
 }
+
