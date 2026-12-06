@@ -1,3 +1,4 @@
+
 # Build output
 **/bin/
 **/obj/
@@ -5,6 +6,10 @@
 # Rider / JetBrains
 .idea/
 *.sln.iml
+
+# Environment variables and secrets
+.env
+**/.env
 
 # Local databases are generated state
 *.db

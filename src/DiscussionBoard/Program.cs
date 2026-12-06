@@ -1,6 +1,9 @@
 
 using System;
 using System.IO;
+using System.Linq;
+using System.Net;
+using System.ComponentModel.DataAnnotations;
 using DiscussionBoard.Authorization;
 using DiscussionBoard.Data;
 using DiscussionBoard.Models;
@@ -8,6 +11,7 @@ using DiscussionBoard.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -35,6 +39,21 @@ namespace DiscussionBoard
                     .ReadFrom.Configuration(context.Configuration)
                     .ReadFrom.Services(services)
             );
+
+            // Configure the trusted Nginx proxy.
+            string knownProxy =
+                builder.Configuration.GetValue<string?>("KnownProxy")
+                ?? "172.30.50.10";
+
+            builder.Services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders =
+                    ForwardedHeaders.XForwardedFor |
+                    ForwardedHeaders.XForwardedProto;
+
+                options.KnownProxies.Add(IPAddress.Parse(knownProxy));
+                options.ForwardLimit = 1;
+            });
 
             var connectionString =
                 builder.Configuration.GetConnectionString("DefaultConnection") ??
@@ -99,6 +118,193 @@ namespace DiscussionBoard
 
             var app = builder.Build();
 
+            // Skip startup initialization when running automated tests.
+            // It remains enabled by default for normal application startup.
+            if (!string.Equals(
+                app.Configuration["StartupInitialization:Enabled"],
+                "false",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                using (var scope = app.Services.CreateScope())
+                {
+                    try
+                    {
+                        var db = scope.ServiceProvider
+                            .GetRequiredService<ApplicationDbContext>();
+
+                        db.Database.Migrate();
+
+                        app.Logger.LogInformation(
+                            "Database migrations applied");
+                    }
+                    catch (Exception ex)
+                    {
+                        app.Logger.LogCritical(
+                            ex,
+                            "Database migration failed");
+
+                        throw;
+                    }
+
+                    try
+                    {
+                        var roles = scope.ServiceProvider
+                            .GetRequiredService<RoleManager<IdentityRole>>();
+
+                        if (!roles.RoleExistsAsync(ApplicationRoles.Admin)
+                            .GetAwaiter().GetResult())
+                        {
+                            var result = roles.CreateAsync(
+                                new IdentityRole(ApplicationRoles.Admin))
+                                .GetAwaiter().GetResult();
+
+                            if (!result.Succeeded)
+                            {
+                                throw new InvalidOperationException(
+                                    "Unable to create Admin role");
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        app.Logger.LogCritical(
+                            ex,
+                            "Role initialization failed");
+
+                        throw;
+                    }
+
+                    // Create or update the configured administrator.
+                    try
+                    {
+                        var email = app.Configuration["AdminAccount:Email"];
+                        var password = app.Configuration["AdminAccount:Password"];
+
+                        if (email is not null || password is not null)
+                        {
+                            if (string.IsNullOrWhiteSpace(email) ||
+                                string.IsNullOrWhiteSpace(password) ||
+                                !new EmailAddressAttribute().IsValid(email))
+                            {
+                                throw new InvalidOperationException(
+                                    "Invalid administrator configuration");
+                            }
+
+                            var users = scope.ServiceProvider
+                                .GetRequiredService<UserManager<ApplicationUser>>();
+
+                            var admin = users.FindByEmailAsync(email)
+                                .GetAwaiter().GetResult();
+
+                            if (admin is null)
+                            {
+                                admin = new ApplicationUser
+                                {
+                                    UserName = email,
+                                    Email = email,
+                                    EmailConfirmed = true
+                                };
+
+                                var created = users.CreateAsync(admin, password)
+                                    .GetAwaiter().GetResult();
+
+                                if (!created.Succeeded)
+                                {
+                                    throw new InvalidOperationException(
+                                        "Administrator creation failed: " +
+                                        string.Join("; ", created.Errors.Select(
+                                            error => error.Code)));
+                                }
+
+                                app.Logger.LogInformation(
+                                    "Administrator account created");
+                            }
+                            else
+                            {
+                                // Confirm the existing account's email.
+                                admin.EmailConfirmed = true;
+
+                                var updated = users.UpdateAsync(admin)
+                                    .GetAwaiter().GetResult();
+
+                                if (!updated.Succeeded)
+                                {
+                                    throw new InvalidOperationException(
+                                        "Administrator account update failed");
+                                }
+
+                                // Apply the configured password to the existing account.
+                                if (users.HasPasswordAsync(admin)
+                                    .GetAwaiter().GetResult())
+                                {
+                                    var token = users.GeneratePasswordResetTokenAsync(admin)
+                                        .GetAwaiter().GetResult();
+
+                                    var reset = users.ResetPasswordAsync(
+                                        admin,
+                                        token,
+                                        password).GetAwaiter().GetResult();
+
+                                    if (!reset.Succeeded)
+                                    {
+                                        throw new InvalidOperationException(
+                                            "Administrator password reset failed: " +
+                                            string.Join("; ", reset.Errors.Select(
+                                                error => error.Code)));
+                                    }
+                                }
+                                else
+                                {
+                                    var added = users.AddPasswordAsync(admin, password)
+                                        .GetAwaiter().GetResult();
+
+                                    if (!added.Succeeded)
+                                    {
+                                        throw new InvalidOperationException(
+                                            "Administrator password setup failed");
+                                    }
+                                }
+
+                                app.Logger.LogInformation(
+                                    "Existing administrator account updated");
+                            }
+
+                            // Ensure the configured account has the Admin role.
+                            if (!users.IsInRoleAsync(
+                                admin,
+                                ApplicationRoles.Admin)
+                                .GetAwaiter().GetResult())
+                            {
+                                var assigned = users.AddToRoleAsync(
+                                    admin,
+                                    ApplicationRoles.Admin)
+                                    .GetAwaiter().GetResult();
+
+                                if (!assigned.Succeeded)
+                                {
+                                    throw new InvalidOperationException(
+                                        "Administrator role assignment failed");
+                                }
+                            }
+
+                            app.Logger.LogInformation(
+                                "Administrator role verified");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        app.Logger.LogCritical(
+                            ex,
+                            "Administrator seeding failed");
+
+                        throw;
+                    }
+                }
+            }
+
+            // Process trusted forwarded headers before other middleware.
+            app.UseForwardedHeaders();
+
             if (app.Environment.IsDevelopment())
             {
                 app.UseMigrationsEndPoint();
@@ -106,14 +312,9 @@ namespace DiscussionBoard
             else
             {
                 app.UseExceptionHandler("/Error");
-                app.UseHsts();
             }
 
-            if (!app.Environment.IsDevelopment())
-            {
-                app.UseHttpsRedirection();
-            }
-
+            // HTTP-only local Docker lab: HSTS and HTTPS redirection are disabled.
             app.UseRouting();
 
             app.Use(async (context, next) =>
