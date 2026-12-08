@@ -6,14 +6,21 @@
 @{
     ViewData["Title"] = Model.Thread.Title;
 
+    // Make post voting information available to all nested replies.
+    ViewData["PostVoteSummaries"] = Model.PostVoteSummaries;
+
+    // Retrieve the discussion author's display name.
     var authorName = string.IsNullOrWhiteSpace(Model.Thread.ApplicationUser?.DisplayName)
         ? "Unconfigured User"
         : Model.Thread.ApplicationUser.DisplayName;
 
+    // Retrieve the discussion author's avatar.
     var avatarPath = AvatarCatalog.ImagePath(Model.Thread.ApplicationUser?.AvatarId);
 }
 
 <div class="container mt-4">
+
+    <!-- Breadcrumb navigation -->
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item">
@@ -31,6 +38,7 @@
         </ol>
     </nav>
 
+    <!-- Main discussion content -->
     <article class="card bg-light mb-4 shadow-sm">
         <div class="card-body">
             <h1 class="card-title h2">@Model.Thread.Title</h1>
@@ -39,6 +47,7 @@
                 @Model.Thread.Content
             </p>
 
+            <!-- Discussion author information -->
             <div class="text-muted small d-flex align-items-center gap-2">
                 <img src="@avatarPath"
                      alt="@authorName avatar"
@@ -50,13 +59,118 @@
                     on @Model.Thread.CreatedAt.ToLocalTime().ToString("g")
                 </span>
             </div>
+
+            <!-- Display discussion voting totals and net score -->
+            <div class="border-top mt-3 pt-3">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+
+                    <span class="fw-semibold">
+                        Discussion score:
+                        <span aria-live="polite">
+                            @Model.DiscussionVoteSummary.Score
+                        </span>
+                    </span>
+
+                    <span class="text-success">
+                        Upvotes: @Model.DiscussionVoteSummary.Upvotes
+                    </span>
+
+                    <span class="text-danger">
+                        Downvotes: @Model.DiscussionVoteSummary.Downvotes
+                    </span>
+                </div>
+
+                <!-- Only authenticated users can submit votes -->
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="d-flex align-items-center flex-wrap gap-2 mt-3">
+
+                        <!-- Submit an upvote for the discussion -->
+                        <form method="post"
+                              asp-page-handler="VoteDiscussion"
+                              asp-route-threadId="@Model.Thread.Id">
+
+                            <input type="hidden" name="value" value="1" />
+
+                            <button type="submit"
+                                    class="btn @(Model.DiscussionVoteSummary.CurrentUserVote == 1 ? "btn-success" : "btn-outline-success")"
+                                    aria-label="Upvote this discussion"
+                                    title="Upvote this discussion">
+
+                                <i class="bi bi-hand-thumbs-up"
+                                   aria-hidden="true"></i>
+                                Upvote
+                            </button>
+                        </form>
+
+                        <!-- Submit a downvote for the discussion -->
+                        <form method="post"
+                              asp-page-handler="VoteDiscussion"
+                              asp-route-threadId="@Model.Thread.Id">
+
+                            <input type="hidden" name="value" value="-1" />
+
+                            <button type="submit"
+                                    class="btn @(Model.DiscussionVoteSummary.CurrentUserVote == -1 ? "btn-danger" : "btn-outline-danger")"
+                                    aria-label="Downvote this discussion"
+                                    title="Downvote this discussion">
+
+                                <i class="bi bi-hand-thumbs-down"
+                                   aria-hidden="true"></i>
+                                Downvote
+                            </button>
+                        </form>
+
+                        <!-- Allow users to remove their existing vote -->
+                        @if (Model.DiscussionVoteSummary.CurrentUserVote.HasValue)
+                        {
+                            <form method="post"
+                                  asp-page-handler="RemoveDiscussionVote"
+                                  asp-route-threadId="@Model.Thread.Id">
+
+                                <button type="submit"
+                                        class="btn btn-outline-secondary"
+                                        aria-label="Remove your vote"
+                                        title="Remove your vote">
+                                    Remove vote
+                                </button>
+                            </form>
+                        }
+                    </div>
+
+                    <!-- Display the user's selection using text, not just color -->
+                    @if (Model.DiscussionVoteSummary.CurrentUserVote == 1)
+                    {
+                        <small class="text-success d-block mt-2">
+                            You upvoted this discussion.
+                        </small>
+                    }
+                    else if (Model.DiscussionVoteSummary.CurrentUserVote == -1)
+                    {
+                        <small class="text-danger d-block mt-2">
+                            You downvoted this discussion.
+                        </small>
+                    }
+                }
+                else
+                {
+                    <!-- Inform anonymous visitors that voting requires login -->
+                    <p class="text-muted small mt-2 mb-0">
+                        Log in to upvote or downvote this discussion.
+                    </p>
+                }
+            </div>
         </div>
     </article>
 
     <h3 class="mb-3">Discussion Activity</h3>
 
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <!-- Display server-side validation errors -->
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger mb-3"></div>
 
+    <!-- Display posts and nested replies using the existing post tree -->
+    <!-- Each partial receives voting information through ViewData -->
     <div class="mb-4">
         @foreach (var rootNode in Model.PostTree)
         {
@@ -64,16 +178,20 @@
         }
     </div>
 
+    <!-- Only authenticated users can submit replies -->
     @if (User.Identity?.IsAuthenticated == true)
     {
         <div class="card p-3 shadow-sm">
             <h5>Join the discussion</h5>
 
+            <!-- Submit a reply directly to the discussion -->
             <form method="post"
                   asp-page-handler="Reply"
                   asp-route-threadId="@Model.Thread.Id">
 
-                <input type="hidden" asp-for="Input.ParentPostId" value="" />
+                <input type="hidden"
+                       asp-for="Input.ParentPostId"
+                       value="" />
 
                 <div class="mb-3">
                     <textarea asp-for="Input.Content"
@@ -94,6 +212,7 @@
     }
     else
     {
+        <!-- Inform anonymous visitors that replying requires login -->
         <div class="alert alert-warning">
             You must be logged in to participate in the conversation.
         </div>

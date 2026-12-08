@@ -194,6 +194,48 @@ namespace DiscussionBoard.Data.Migrations
                     b.ToTable("Posts");
                 });
 
+            modelBuilder.Entity("DiscussionBoard.Models.Vote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ApplicationUserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("DiscussionThreadId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("PostId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Value")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DiscussionThreadId");
+
+                    b.HasIndex("PostId");
+
+                    b.HasIndex("ApplicationUserId", "DiscussionThreadId")
+                        .IsUnique();
+
+                    b.HasIndex("ApplicationUserId", "PostId")
+                        .IsUnique();
+
+                    b.ToTable("Votes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Votes_ExactlyOneTarget", "(\"DiscussionThreadId\" IS NOT NULL AND \"PostId\" IS NULL) OR (\"DiscussionThreadId\" IS NULL AND \"PostId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Votes_Value", "\"Value\" IN (-1, 1)");
+                        });
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -369,6 +411,31 @@ namespace DiscussionBoard.Data.Migrations
                     b.Navigation("DiscussionThread");
 
                     b.Navigation("ParentPost");
+                });
+
+            modelBuilder.Entity("DiscussionBoard.Models.Vote", b =>
+                {
+                    b.HasOne("DiscussionBoard.Models.ApplicationUser", "ApplicationUser")
+                        .WithMany()
+                        .HasForeignKey("ApplicationUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DiscussionBoard.Models.DiscussionThread", "DiscussionThread")
+                        .WithMany()
+                        .HasForeignKey("DiscussionThreadId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("DiscussionBoard.Models.Post", "Post")
+                        .WithMany()
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("ApplicationUser");
+
+                    b.Navigation("DiscussionThread");
+
+                    b.Navigation("Post");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

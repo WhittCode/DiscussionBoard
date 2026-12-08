@@ -1,21 +1,40 @@
 
 @model DiscussionBoard.Services.PostTreeBuilder.Node
 @using DiscussionBoard.Services
+@using System.Collections.Generic
 
 @{
+    // Retrieve the post author's display name.
     var authorName = string.IsNullOrWhiteSpace(Model.Post.ApplicationUser?.DisplayName)
         ? "Unconfigured User"
         : Model.Post.ApplicationUser.DisplayName;
 
+    // Retrieve the author's avatar.
     var avatarPath = AvatarCatalog.ImagePath(Model.Post.ApplicationUser?.AvatarId);
+
+    // Retrieve voting summaries passed from the discussion page.
+    var voteSummaries = ViewData["PostVoteSummaries"]
+        as Dictionary<int, VoteSummary>;
+
+    // Default to zero votes if no summary is available.
+    var voteSummary = new VoteSummary(0, 0, 0, null);
+
+    // Find the voting information for this specific post.
+    if (voteSummaries != null &&
+        voteSummaries.TryGetValue(Model.Post.Id, out var summary))
+    {
+        voteSummary = summary;
+    }
 }
 
+<!-- Display the individual post -->
 <article class="border rounded p-3 mb-3"
          aria-label="Post"
          data-post-id="@Model.Post.Id">
 
     <p class="mb-2">@Model.Post.Content</p>
 
+    <!-- Display author information -->
     <div class="d-flex align-items-center gap-2">
         <img src="@avatarPath"
              alt="@authorName avatar"
@@ -28,6 +47,103 @@
         </small>
     </div>
 
+    <!-- Display voting totals for this post -->
+    <div class="border-top mt-3 pt-2">
+
+        <div class="d-flex align-items-center flex-wrap gap-2 small">
+
+            <span class="fw-semibold">
+                Score: @voteSummary.Score
+            </span>
+
+            <span class="text-success">
+                Upvotes: @voteSummary.Upvotes
+            </span>
+
+            <span class="text-danger">
+                Downvotes: @voteSummary.Downvotes
+            </span>
+
+        </div>
+
+        <!-- Only authenticated users can submit votes -->
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <div class="d-flex align-items-center flex-wrap gap-2 mt-2">
+
+                <!-- Submit an upvote for this post -->
+                <form method="post"
+                      asp-page-handler="VotePost"
+                      asp-route-threadId="@Model.Post.DiscussionThreadId"
+                      asp-route-postId="@Model.Post.Id">
+
+                    <input type="hidden" name="value" value="1" />
+
+                    <button type="submit"
+                            class="btn btn-sm @(voteSummary.CurrentUserVote == 1 ? "btn-success" : "btn-outline-success")"
+                            aria-label="Upvote this post">
+
+                        <i class="bi bi-hand-thumbs-up"
+                           aria-hidden="true"></i>
+
+                        Upvote
+                    </button>
+                </form>
+
+                <!-- Submit a downvote for this post -->
+                <form method="post"
+                      asp-page-handler="VotePost"
+                      asp-route-threadId="@Model.Post.DiscussionThreadId"
+                      asp-route-postId="@Model.Post.Id">
+
+                    <input type="hidden" name="value" value="-1" />
+
+                    <button type="submit"
+                            class="btn btn-sm @(voteSummary.CurrentUserVote == -1 ? "btn-danger" : "btn-outline-danger")"
+                            aria-label="Downvote this post">
+
+                        <i class="bi bi-hand-thumbs-down"
+                           aria-hidden="true"></i>
+
+                        Downvote
+                    </button>
+                </form>
+
+                <!-- Allow users to remove their existing vote -->
+                @if (voteSummary.CurrentUserVote.HasValue)
+                {
+                    <form method="post"
+                          asp-page-handler="RemovePostVote"
+                          asp-route-threadId="@Model.Post.DiscussionThreadId"
+                          asp-route-postId="@Model.Post.Id">
+
+                        <button type="submit"
+                                class="btn btn-sm btn-outline-secondary"
+                                aria-label="Remove your vote from this post">
+
+                            Remove vote
+                        </button>
+                    </form>
+                }
+            </div>
+
+            <!-- Display the user's selection using text, not just color -->
+            @if (voteSummary.CurrentUserVote == 1)
+            {
+                <small class="text-success d-block mt-2">
+                    You upvoted this post.
+                </small>
+            }
+            else if (voteSummary.CurrentUserVote == -1)
+            {
+                <small class="text-danger d-block mt-2">
+                    You downvoted this post.
+                </small>
+            }
+        }
+    </div>
+
+    <!-- Preserve the existing nested reply form -->
     @if (User.Identity?.IsAuthenticated == true)
     {
         <details class="mt-2">
@@ -54,13 +170,15 @@
                           required
                           maxlength="10000"></textarea>
 
-                <button type="submit" class="btn btn-primary btn-sm mt-2">
+                <button type="submit"
+                        class="btn btn-primary btn-sm mt-2">
                     Post reply
                 </button>
             </form>
         </details>
     }
 
+    <!-- Recursively display nested replies -->
     @if (Model.Replies.Count > 0)
     {
         <div class="ms-4 mt-3 ps-3 border-start border-3"

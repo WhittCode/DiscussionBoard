@@ -112,6 +112,8 @@ namespace DiscussionBoard
             builder.Services.AddScoped<IPostService>(
                 services => services.GetRequiredService<PostService>());
 
+            builder.Services.AddScoped<IVoteService, VoteService>();
+
             builder.Services.AddScoped<
                 IApplicationAuthorizationService,
                 ApplicationAuthorizationService>();
