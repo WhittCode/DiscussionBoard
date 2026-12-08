@@ -1,49 +1,102 @@
 
 @using DiscussionBoard.Authorization
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - DiscussionBoard</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/DiscussionBoard.styles.css" asp-append-version="true" />
-</head>
-<body>
-<header>
-    <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-        <div class="container">
-            <a class="navbar-brand" asp-area="" asp-page="/Index">DiscussionBoard</a>
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
 
-            <button class="navbar-toggler" type="button"
+    <title>@ViewData["Title"] - DiscussionBoard</title>
+
+    <script type="importmap"></script>
+
+    <link rel="stylesheet"
+          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <link rel="stylesheet"
+          href="~/css/site.css"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/DiscussionBoard.styles.css"
+          asp-append-version="true" />
+</head>
+
+<body>
+
+@* Keyboard accessibility: skip directly to page content. *@
+<a class="skip-link" href="#main-content">
+    Skip to main content
+</a>
+
+<header>
+
+    @* Responsive arcade-themed navigation bar. *@
+    <nav class="navbar navbar-expand-xl navbar-dark mb-3">
+
+        <div class="container">
+
+            @* Space Invaders inspired application logo. *@
+            <a class="navbar-brand"
+               asp-area=""
+               asp-page="/Index">
+
+                <span class="arcade-invader"
+                      aria-hidden="true"></span>
+
+                DiscussionBoard
+            </a>
+
+            @* Collapsible navigation for smaller screens. *@
+            <button class="navbar-toggler"
+                    type="button"
                     data-bs-toggle="collapse"
-                    data-bs-target=".navbar-collapse"
+                    data-bs-target="#navbarSupportedContent"
                     aria-controls="navbarSupportedContent"
                     aria-expanded="false"
                     aria-label="Toggle navigation">
+
                 <span class="navbar-toggler-icon"></span>
+
             </button>
 
-            <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+            <div class="navbar-collapse collapse"
+                 id="navbarSupportedContent">
+
                 <ul class="navbar-nav flex-grow-1">
+
                     <li class="nav-item">
-                        <a class="nav-link text-dark" asp-area="" asp-page="/Index">Home</a>
+                        <a class="nav-link"
+                           asp-area=""
+                           asp-page="/Index">
+                            Home
+                        </a>
                     </li>
 
                     <li class="nav-item">
-                        <a class="nav-link text-dark" asp-area="" asp-page="/Forums/Index">Forums</a>
+                        <a class="nav-link"
+                           asp-area=""
+                           asp-page="/Forums/Index">
+                            Forums
+                        </a>
                     </li>
 
                     <li class="nav-item">
-                        <a class="nav-link text-dark" asp-area="" asp-page="/Privacy">Privacy</a>
+                        <a class="nav-link"
+                           asp-area=""
+                           asp-page="/Privacy">
+                            Privacy
+                        </a>
                     </li>
 
+                    @* Administrator-only navigation. *@
                     @if (User.IsInRole(ApplicationRoles.Admin))
                     {
                         <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle text-dark"
+
+                            <a class="nav-link dropdown-toggle"
                                href="#"
                                id="adminDropdown"
                                role="button"
@@ -52,7 +105,9 @@
                                 Admin
                             </a>
 
-                            <ul class="dropdown-menu" aria-labelledby="adminDropdown">
+                            <ul class="dropdown-menu"
+                                aria-labelledby="adminDropdown">
+
                                 <li>
                                     <a class="dropdown-item"
                                        asp-area=""
@@ -68,34 +123,74 @@
                                         Logs
                                     </a>
                                 </li>
+
                             </ul>
+
                         </li>
                     }
+
                 </ul>
 
+                @* Preserve existing authentication controls. *@
                 <partial name="_LoginPartial" />
+
             </div>
+
         </div>
+
     </nav>
+
 </header>
 
+@* Render individual pages.
+   The arcade banner is now located in Index.cshtml
+   so it only appears on the home page. *@
 <div class="container">
-    <main role="main" class="pb-3">
+
+    <main role="main"
+          id="main-content"
+          tabindex="-1"
+          class="pb-3">
+
         @RenderBody()
+
     </main>
+
 </div>
 
-<footer class="border-top footer text-muted">
-    <div class="container">
-        &copy; @DateTime.Now.Year - DiscussionBoard -
-        <a asp-area="" asp-page="/Privacy">Privacy</a>
+@* Shared retro arcade footer. *@
+<footer class="footer">
+
+    <div class="container text-center">
+
+        <div class="arcade-footer-title"
+             aria-hidden="true">
+
+            ★ GAME ON ★
+
+        </div>
+
+        <div>
+            &copy; @DateTime.Now.Year - DiscussionBoard -
+
+            <a asp-area="" asp-page="/Privacy">
+                Privacy
+            </a>
+        </div>
+
     </div>
+
 </footer>
 
+@* Preserve existing JavaScript dependencies. *@
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
+
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-<script src="~/js/site.js" asp-append-version="true"></script>
+
+<script src="~/js/site.js"
+        asp-append-version="true"></script>
 
 @await RenderSectionAsync("Scripts", required: false)
+
 </body>
 </html>

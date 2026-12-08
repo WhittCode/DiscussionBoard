@@ -1,10 +1,84 @@
-﻿@page
+﻿
+@page
 @model IndexModel
+
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+@* Retro gaming banner displayed only on the home page. *@
+<div class="arcade-banner" aria-hidden="true">
+
+    <div class="arcade-player">
+        ★ PLAYER ONE ★
+    </div>
+
+    <div class="arcade-title">
+        WELCOME TO THE ARCADE
+    </div>
+
+    <div class="arcade-decoration-row">
+
+        @* Pac-Man character. *@
+        <span class="arcade-pacman"></span>
+
+        @* Pink arcade ghost. *@
+        <span class="arcade-ghost"></span>
+
+        @* Space Invaders pixel alien. *@
+        <span class="arcade-invader"></span>
+
+        @* Purple T-shaped Tetris piece. *@
+        <span class="arcade-blocks">
+            <span class="arcade-block"></span>
+            <span class="arcade-block"></span>
+            <span class="arcade-block"></span>
+            <span class="arcade-block"></span>
+        </span>
+
+        @* Orange L-shaped Tetris piece. *@
+        <span class="arcade-blocks arcade-blocks-orange">
+            <span class="arcade-block"></span>
+            <span class="arcade-block"></span>
+            <span class="arcade-block"></span>
+            <span class="arcade-block"></span>
+        </span>
+
+    </div>
+
+</div>
+
+@* Customized home page welcome message. *@
+<div class="text-center py-4">
+
+    <h1 class="display-4">
+        READY PLAYER ONE?
+    </h1>
+
+    <p class="lead">
+        Welcome to DiscussionBoard, where conversations level up!
+    </p>
+
+    <p class="text-muted">
+        Explore forums, start discussions, share ideas,
+        and vote on your favorite posts.
+    </p>
+
+    @* Direct navigation to the existing forums page. *@
+    <div class="mt-4 mb-4">
+
+        <a asp-page="/Forums/Index"
+           class="btn btn-primary btn-lg">
+
+            Explore Forums
+
+        </a>
+
+    </div>
+
+    @* Decorative arcade slogan. *@
+    <p class="arcade-player" aria-hidden="true">
+        ★ CONNECT • DISCUSS • LEVEL UP ★
+    </p>
+
 </div>
