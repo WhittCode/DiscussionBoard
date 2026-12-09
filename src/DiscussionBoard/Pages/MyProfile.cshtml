@@ -33,13 +33,17 @@
                     var controlId = $"avatar_choice_{option.Id}";
                     <div class="col-6 col-sm-4 col-md-2 text-center mb-2">
                         <div class="border rounded p-2 h-100">
-                            <!-- Input and Label are now explicitly paired via the unique controlId string -->
+
+                            <!-- Input and label are explicitly paired using a unique control ID. -->
                             <input type="radio" asp-for="Input.AvatarId" value="@option.Id" id="@controlId" class="mb-2" />
+
                             <label for="@controlId" class="d-block cursor-pointer">
+
+                                <!-- Use an external CSS class to support a stricter CSP. -->
                                 <img src="@AvatarCatalog.ImagePath(option.Id)"
-                                     class="rounded-circle img-fluid d-block mx-auto mb-1"
-                                     alt="Avatar choice: @option.Id"
-                                     style="width: 25px; height: 25px; object-fit: cover;" />
+                                     class="rounded-circle img-fluid d-block mx-auto mb-1 avatar-small"
+                                     alt="Avatar choice: @option.Id" />
+
                                 <span class="visually-hidden text-capitalize">@option.Id</span>
                             </label>
                         </div>
@@ -56,4 +60,3 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }
-

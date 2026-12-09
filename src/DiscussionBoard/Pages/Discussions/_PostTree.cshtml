@@ -1,7 +1,8 @@
-
 @model DiscussionBoard.Services.PostTreeBuilder.Node
 @using DiscussionBoard.Services
+@using DiscussionBoard.Authorization
 @using System.Collections.Generic
+@using System.Security.Claims
 
 @{
     // Retrieve the post author's display name.
@@ -11,6 +12,16 @@
 
     // Retrieve the author's avatar.
     var avatarPath = AvatarCatalog.ImagePath(Model.Post.ApplicationUser?.AvatarId);
+
+    // Retrieve the authenticated user's ID.
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    // Only the post owner or an administrator should see the edit button.
+    // Server-side authorization is also enforced by EditPostModel.
+    var canEditPost = User.Identity?.IsAuthenticated == true &&
+        (User.IsInRole(ApplicationRoles.Admin) ||
+         (!string.IsNullOrWhiteSpace(currentUserId) &&
+          currentUserId == Model.Post.ApplicationUserId));
 
     // Retrieve voting summaries passed from the discussion page.
     var voteSummaries = ViewData["PostVoteSummaries"]
@@ -36,16 +47,34 @@
 
     <!-- Display author information -->
     <div class="d-flex align-items-center gap-2">
+
+        <!-- Use an external CSS class to support a stricter CSP. -->
         <img src="@avatarPath"
              alt="@authorName avatar"
-             class="rounded-circle"
-             style="width: 32px; height: 32px; object-fit: cover;" />
+             class="rounded-circle avatar-medium" />
 
         <small class="text-muted">
             <strong>@authorName</strong>
             — @Model.Post.CreatedAt.ToLocalTime().ToString("g")
         </small>
     </div>
+
+    <!-- Display editing controls only to authorized users. -->
+    @if (canEditPost)
+    {
+        <div class="mt-2">
+            <a asp-page="/Discussions/EditPost"
+               asp-route-threadId="@Model.Post.DiscussionThreadId"
+               asp-route-postId="@Model.Post.Id"
+               class="btn btn-sm btn-outline-secondary">
+
+                <i class="bi bi-pencil-square"
+                   aria-hidden="true"></i>
+
+                Edit Post
+            </a>
+        </div>
+    }
 
     <!-- Display voting totals for this post -->
     <div class="border-top mt-3 pt-2">

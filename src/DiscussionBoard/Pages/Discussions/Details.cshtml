@@ -1,5 +1,4 @@
-﻿
-@page "/Discussion/{threadId:int}"
+﻿@page "/Discussion/{threadId:int}"
 @model DiscussionBoard.Pages.Discussions.DetailsModel
 @using DiscussionBoard.Services
 
@@ -43,16 +42,18 @@
         <div class="card-body">
             <h1 class="card-title h2">@Model.Thread.Title</h1>
 
-            <p class="card-text border-top pt-3" style="white-space: pre-wrap;">
+            <!-- Use external CSS to preserve content spacing. -->
+            <p class="card-text border-top pt-3 discussion-content">
                 @Model.Thread.Content
             </p>
 
             <!-- Discussion author information -->
             <div class="text-muted small d-flex align-items-center gap-2">
+
+                <!-- Use an external CSS class to support a stricter CSP. -->
                 <img src="@avatarPath"
                      alt="@authorName avatar"
-                     class="rounded-circle"
-                     style="width: 36px; height: 36px; object-fit: cover;" />
+                     class="rounded-circle avatar-large" />
 
                 <span>
                     Started by <strong>@authorName</strong>

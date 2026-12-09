@@ -1,4 +1,3 @@
-
 using System;
 using System.IO;
 using System.Linq;
@@ -65,9 +64,14 @@ namespace DiscussionBoard
 
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
+            // Configure Identity for the local classroom deployment.
+            // Email confirmation is not required because an email
+            // verification service has not been implemented.
+            // Password authentication and authorization remain enabled.
             builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
-                    options.SignIn.RequireConfirmedAccount =
-                        !builder.Environment.IsDevelopment())
+                {
+                    options.SignIn.RequireConfirmedAccount = false;
+                })
                 .AddRoles<IdentityRole>()
                 .AddEntityFrameworkStores<ApplicationDbContext>();
 
@@ -316,15 +320,19 @@ namespace DiscussionBoard
                 app.UseExceptionHandler("/Error");
             }
 
-            // HTTP-only local Docker lab: HSTS and HTTPS redirection are disabled.
+            // HTTP-only local Docker lab:
+            // HSTS and HTTPS redirection are disabled.
             app.UseRouting();
 
+            // Security remediation based on the initial OWASP ZAP assessment.
             app.Use(async (context, next) =>
             {
+                // Restrict scripts and styles to locally hosted resources.
+                // Inline scripts and styles are no longer permitted.
                 context.Response.Headers["Content-Security-Policy"] =
                     "default-src 'self'; " +
-                    "script-src 'self' 'unsafe-inline'; " +
-                    "style-src 'self' 'unsafe-inline'; " +
+                    "script-src 'self'; " +
+                    "style-src 'self'; " +
                     "img-src 'self' data:; " +
                     "font-src 'self' data:; " +
                     "connect-src 'self'; " +
@@ -332,6 +340,16 @@ namespace DiscussionBoard
                     "base-uri 'self'; " +
                     "form-action 'self'; " +
                     "frame-ancestors 'none'";
+
+                // Prevent browsers from interpreting resources as
+                // a different MIME type than the declared content type.
+                context.Response.Headers["X-Content-Type-Options"] =
+                    "nosniff";
+
+                // Disable browser capabilities that DiscussionBoard
+                // does not require.
+                context.Response.Headers["Permissions-Policy"] =
+                    "camera=(), microphone=(), geolocation=()";
 
                 await next();
             });

@@ -1,4 +1,3 @@
-
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -9,6 +8,7 @@ using DiscussionBoard.Models;
 using DiscussionBoard.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Logging;
 
 namespace DiscussionBoard.Pages.Discussions;
 
@@ -18,10 +18,10 @@ namespace DiscussionBoard.Pages.Discussions;
 /// </summary>
 public class DetailsModel : PageModel
 {
-    // Services used to retrieve discussions, posts, and votes.
     private readonly IDiscussionThreadService _threadService;
     private readonly IPostService _postService;
     private readonly IVoteService _voteService;
+    private readonly ILogger<DetailsModel>? _logger;
 
     /// <summary>
     /// Receives the required services through dependency injection.
@@ -29,39 +29,56 @@ public class DetailsModel : PageModel
     public DetailsModel(
         IDiscussionThreadService threadService,
         IPostService postService,
-        IVoteService voteService)
+        IVoteService voteService,
+        ILogger<DetailsModel>? logger = null)
     {
         _threadService = threadService;
         _postService = postService;
         _voteService = voteService;
+        _logger = logger;
     }
 
-    // The discussion currently being displayed.
+    /// <summary>
+    /// Gets or sets the discussion currently being displayed.
+    /// </summary>
     public DiscussionThread Thread { get; set; } = null!;
 
-    // Contains the discussion's replies organized into a tree.
+    /// <summary>
+    /// Contains the discussion's nested replies.
+    /// </summary>
     public List<PostTreeBuilder.Node> PostTree { get; set; } = new();
 
-    // Stores the discussion's voting totals and current user's vote.
+    /// <summary>
+    /// Contains the discussion's voting totals and current user's vote.
+    /// </summary>
     public VoteSummary DiscussionVoteSummary { get; set; } =
         new(0, 0, 0, null);
 
-    // Stores each post's voting information using its post ID as the key.
-    public Dictionary<int, VoteSummary> PostVoteSummaries { get; set; } = new();
+    /// <summary>
+    /// Contains voting information for each post.
+    /// </summary>
+    public Dictionary<int, VoteSummary> PostVoteSummaries { get; set; } =
+        new();
 
-    // Holds information submitted through the reply form.
+    /// <summary>
+    /// Contains information submitted through the reply form.
+    /// </summary>
     [BindProperty]
     public ReplyInputModel Input { get; set; } = new();
 
     /// <summary>
-    /// Represents the information submitted when a user creates a reply.
+    /// Represents information submitted when creating a reply.
     /// </summary>
     public class ReplyInputModel
     {
-        // Identifies the post being replied to, if applicable.
+        /// <summary>
+        /// Identifies the parent post, if applicable.
+        /// </summary>
         public int? ParentPostId { get; set; }
 
-        // Requires reply content between 1 and 10,000 characters.
+        /// <summary>
+        /// Contains the reply content.
+        /// </summary>
         [Required, StringLength(10000, MinimumLength = 1)]
         public string Content { get; set; } = string.Empty;
     }
@@ -73,23 +90,21 @@ public class DetailsModel : PageModel
         IEnumerable<Post> posts,
         string? userId)
     {
-        // Start with an empty dictionary each time the page is loaded.
         PostVoteSummaries = new Dictionary<int, VoteSummary>();
 
-        // Retrieve the vote totals and current user's vote for each post.
         foreach (var post in posts)
         {
             PostVoteSummaries[post.Id] =
-                await _voteService.GetPostSummaryAsync(post.Id, userId);
+                await _voteService.GetPostSummaryAsync(
+                    post.Id, userId);
         }
     }
 
     /// <summary>
-    /// Loads the discussion, its replies, and all voting information.
+    /// Loads the discussion, replies, and voting information.
     /// </summary>
     public async Task<IActionResult> OnGetAsync(int threadId)
     {
-        // Retrieve the requested discussion.
         var thread = await _threadService.GetAsync(threadId);
 
         if (thread == null)
@@ -97,20 +112,17 @@ public class DetailsModel : PageModel
 
         Thread = thread;
 
-        // Retrieve all posts belonging to this discussion.
         var posts = await _postService.GetForThreadAsync(threadId);
 
-        // Organize the posts into their nested reply structure.
         PostTree = PostTreeBuilder.Build(posts);
 
-        // Identify the currently signed-in user.
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = User.FindFirstValue(
+            ClaimTypes.NameIdentifier);
 
-        // Load the discussion's vote totals.
         DiscussionVoteSummary =
-            await _voteService.GetDiscussionSummaryAsync(threadId, userId);
+            await _voteService.GetDiscussionSummaryAsync(
+                threadId, userId);
 
-        // Load voting information for every post.
         await LoadPostVoteSummariesAsync(posts, userId);
 
         return Page();
@@ -121,7 +133,6 @@ public class DetailsModel : PageModel
     /// </summary>
     public async Task<IActionResult> OnPostReplyAsync(int threadId)
     {
-        // Only authenticated users can submit replies.
         if (User.Identity?.IsAuthenticated != true)
             return Challenge();
 
@@ -132,7 +143,7 @@ public class DetailsModel : PageModel
 
         var posts = await _postService.GetForThreadAsync(threadId);
 
-        // Make sure a parent post belongs to this discussion.
+        // Ensure the parent post belongs to this discussion.
         if (Input.ParentPostId.HasValue)
         {
             if (!posts.Any(p => p.Id == Input.ParentPostId.Value))
@@ -143,30 +154,30 @@ public class DetailsModel : PageModel
             }
         }
 
-        // If validation fails, reload the information needed by the page.
+        // Reload the page when reply validation fails.
         if (!ModelState.IsValid)
         {
             Thread = thread;
             PostTree = PostTreeBuilder.Build(posts);
 
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userId = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
 
             DiscussionVoteSummary =
-                await _voteService.GetDiscussionSummaryAsync(threadId, userId);
+                await _voteService.GetDiscussionSummaryAsync(
+                    threadId, userId);
 
             await LoadPostVoteSummariesAsync(posts, userId);
 
             return Page();
         }
 
-        // Get the user ID from the authenticated user's claims.
-        var replyUserId =
-            User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var replyUserId = User.FindFirstValue(
+            ClaimTypes.NameIdentifier);
 
         if (string.IsNullOrEmpty(replyUserId))
             return Challenge();
 
-        // Create the new reply.
         var post = new Post
         {
             Title = "Reply",
@@ -177,7 +188,6 @@ public class DetailsModel : PageModel
             CreatedAt = DateTimeOffset.UtcNow
         };
 
-        // Save the reply through the post service.
         await _postService.AddAsync(post);
 
         return RedirectToPage(
@@ -192,17 +202,28 @@ public class DetailsModel : PageModel
         int threadId,
         int value)
     {
-        if (User.Identity?.IsAuthenticated != true)
+        var userId = GetAuthenticatedUserId();
+
+        if (userId == null)
+        {
+            LogVoteDenied(
+                "VoteDiscussion",
+                "Authentication required",
+                threadId);
+
             return Challenge();
+        }
 
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (string.IsNullOrWhiteSpace(userId))
-            return Challenge();
-
-        // Only allow 1 (upvote) or -1 (downvote).
+        // Only allow valid voting values.
         if (value != 1 && value != -1)
+        {
+            LogVoteDenied(
+                "VoteDiscussion",
+                "Invalid vote value",
+                threadId);
+
             return BadRequest();
+        }
 
         try
         {
@@ -213,6 +234,11 @@ public class DetailsModel : PageModel
         }
         catch (InvalidOperationException)
         {
+            LogVoteDenied(
+                "VoteDiscussion",
+                "Discussion unavailable",
+                threadId);
+
             return NotFound();
         }
 
@@ -222,20 +248,38 @@ public class DetailsModel : PageModel
     }
 
     /// <summary>
-    /// Removes the current user's vote from the discussion.
+    /// Removes the current user's vote from a discussion.
     /// </summary>
     public async Task<IActionResult> OnPostRemoveDiscussionVoteAsync(
         int threadId)
     {
-        if (User.Identity?.IsAuthenticated != true)
+        var userId = GetAuthenticatedUserId();
+
+        if (userId == null)
+        {
+            LogVoteDenied(
+                "RemoveDiscussionVote",
+                "Authentication required",
+                threadId);
+
             return Challenge();
+        }
 
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        try
+        {
+            await _voteService.RemoveDiscussionVoteAsync(
+                threadId,
+                userId);
+        }
+        catch (InvalidOperationException)
+        {
+            LogVoteDenied(
+                "RemoveDiscussionVote",
+                "Discussion unavailable",
+                threadId);
 
-        if (string.IsNullOrWhiteSpace(userId))
-            return Challenge();
-
-        await _voteService.RemoveDiscussionVoteAsync(threadId, userId);
+            return NotFound();
+        }
 
         return RedirectToPage(
             "/Discussions/Details",
@@ -250,27 +294,60 @@ public class DetailsModel : PageModel
         int postId,
         int value)
     {
-        if (User.Identity?.IsAuthenticated != true)
+        var userId = GetAuthenticatedUserId();
+
+        if (userId == null)
+        {
+            LogVoteDenied(
+                "VotePost",
+                "Authentication required",
+                threadId,
+                postId);
+
             return Challenge();
+        }
 
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (string.IsNullOrWhiteSpace(userId))
-            return Challenge();
-
-        // Reject any value other than an upvote or downvote.
         if (value != 1 && value != -1)
-            return BadRequest();
+        {
+            LogVoteDenied(
+                "VotePost",
+                "Invalid vote value",
+                threadId,
+                postId);
 
-        // Make sure the post belongs to the discussion in the URL.
+            return BadRequest();
+        }
+
+        // Ensure the discussion exists and is not deleted.
+        var thread = await _threadService.GetAsync(threadId);
+
+        if (thread == null)
+        {
+            LogVoteDenied(
+                "VotePost",
+                "Discussion unavailable",
+                threadId,
+                postId);
+
+            return NotFound();
+        }
+
+        // Prevent voting on posts belonging to another discussion.
         var posts = await _postService.GetForThreadAsync(threadId);
 
         if (!posts.Any(p => p.Id == postId))
+        {
+            LogVoteDenied(
+                "VotePost",
+                "Post unavailable or belongs to another discussion",
+                threadId,
+                postId);
+
             return NotFound();
+        }
 
         try
         {
-            // Save the vote using the authenticated user's ID.
             await _voteService.SetPostVoteAsync(
                 postId,
                 userId,
@@ -278,6 +355,12 @@ public class DetailsModel : PageModel
         }
         catch (InvalidOperationException)
         {
+            LogVoteDenied(
+                "VotePost",
+                "Post unavailable",
+                threadId,
+                postId);
+
             return NotFound();
         }
 
@@ -293,26 +376,103 @@ public class DetailsModel : PageModel
         int threadId,
         int postId)
     {
-        if (User.Identity?.IsAuthenticated != true)
+        var userId = GetAuthenticatedUserId();
+
+        if (userId == null)
+        {
+            LogVoteDenied(
+                "RemovePostVote",
+                "Authentication required",
+                threadId,
+                postId);
+
             return Challenge();
+        }
 
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var thread = await _threadService.GetAsync(threadId);
 
-        if (string.IsNullOrWhiteSpace(userId))
-            return Challenge();
+        if (thread == null)
+        {
+            LogVoteDenied(
+                "RemovePostVote",
+                "Discussion unavailable",
+                threadId,
+                postId);
 
-        // Make sure the post belongs to the discussion in the URL.
+            return NotFound();
+        }
+
+        // Ensure the post belongs to the requested discussion.
         var posts = await _postService.GetForThreadAsync(threadId);
 
         if (!posts.Any(p => p.Id == postId))
-            return NotFound();
+        {
+            LogVoteDenied(
+                "RemovePostVote",
+                "Post unavailable or belongs to another discussion",
+                threadId,
+                postId);
 
-        // Remove only this user's vote for the selected post.
-        await _voteService.RemovePostVoteAsync(postId, userId);
+            return NotFound();
+        }
+
+        try
+        {
+            await _voteService.RemovePostVoteAsync(
+                postId,
+                userId);
+        }
+        catch (InvalidOperationException)
+        {
+            LogVoteDenied(
+                "RemovePostVote",
+                "Post unavailable",
+                threadId,
+                postId);
+
+            return NotFound();
+        }
 
         return RedirectToPage(
             "/Discussions/Details",
             new { threadId });
     }
-}
 
+    /// <summary>
+    /// Retrieves the user ID from authenticated identity claims.
+    /// Never trusts a user ID submitted by the browser.
+    /// </summary>
+    private string? GetAuthenticatedUserId()
+    {
+        if (User.Identity?.IsAuthenticated != true)
+            return null;
+
+        var userId = User.FindFirstValue(
+            ClaimTypes.NameIdentifier);
+
+        return string.IsNullOrWhiteSpace(userId)
+            ? null
+            : userId;
+    }
+
+    /// <summary>
+    /// Records rejected voting operations without exposing
+    /// credentials, email addresses, or discussion content.
+    /// </summary>
+    private void LogVoteDenied(
+        string operation,
+        string reason,
+        int threadId,
+        int? postId = null)
+    {
+        _logger?.LogWarning(
+            "Voting request denied. Operation: {Operation}, " +
+            "Reason: {Reason}, ThreadId: {ThreadId}, " +
+            "PostId: {PostId}, UserId: {UserId}",
+            operation,
+            reason,
+            threadId,
+            postId,
+            GetAuthenticatedUserId() ?? "Unknown");
+    }
+}

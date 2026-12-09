@@ -1003,3 +1003,29 @@ article {
         scroll-behavior: auto !important;
     }
 }
+
+/* Security remediation: reusable avatar styles
+   Replace inline styles to support a stricter CSP. */
+
+.avatar-small {
+    width: 25px;
+    height: 25px;
+    object-fit: cover;
+}
+
+.avatar-medium {
+    width: 32px;
+    height: 32px;
+    object-fit: cover;
+}
+
+.avatar-large {
+    width: 36px;
+    height: 36px;
+    object-fit: cover;
+}
+
+/* Preserve discussion content spacing and line breaks. */
+.discussion-content {
+    white-space: pre-wrap;
+}

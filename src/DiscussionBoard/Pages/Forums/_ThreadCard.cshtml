@@ -25,10 +25,11 @@
 
         <div class="d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center gap-2">
+
+                <!-- Use an external CSS class to support a stricter CSP. -->
                 <img src="@avatarPath"
                      alt="@authorName avatar"
-                     class="rounded-circle"
-                     style="width: 32px; height: 32px; object-fit: cover;" />
+                     class="rounded-circle avatar-medium" />
 
                 <small class="text-secondary">
                     Posted by <strong>@authorName</strong>
@@ -36,10 +37,11 @@
                 </small>
             </div>
 
+            <!-- Display the edit link to the discussion owner. -->
             @if (User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == Model.ApplicationUserId)
             {
                 <a asp-page="/Discussions/Edit"
-                   asp-route-id="@Model.Id"
+                   asp-route-threadId="@Model.Id"
                    class="btn btn-sm btn-outline-secondary">
                     Edit Thread
                 </a>

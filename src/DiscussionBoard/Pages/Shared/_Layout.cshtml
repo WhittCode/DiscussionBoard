@@ -1,4 +1,3 @@
-
 @using DiscussionBoard.Authorization
 
 <!DOCTYPE html>
@@ -10,10 +9,17 @@
 
     <title>@ViewData["Title"] - DiscussionBoard</title>
 
-    <script type="importmap"></script>
+    @* Security remediation: use external stylesheets and scripts
+       to support a stricter Content Security Policy. *@
 
     <link rel="stylesheet"
           href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    @* Locally hosted Bootstrap Icons for discussion and post voting.
+       Local hosting maintains Content Security Policy compatibility. *@
+    <link rel="stylesheet"
+          href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css"
+          asp-append-version="true" />
 
     <link rel="stylesheet"
           href="~/css/site.css"
@@ -143,7 +149,7 @@
 </header>
 
 @* Render individual pages.
-   The arcade banner is now located in Index.cshtml
+   The arcade banner is located in Index.cshtml
    so it only appears on the home page. *@
 <div class="container">
 
@@ -182,7 +188,7 @@
 
 </footer>
 
-@* Preserve existing JavaScript dependencies. *@
+@* Preserve existing locally hosted JavaScript dependencies. *@
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

@@ -1,4 +1,5 @@
-﻿@page
+﻿git diff -- src/DiscussionBoard/Areas/Identity/Pages/_ViewStart.cshtml
+@page
 @model RegisterModel
 @using DiscussionBoard.Services
 @{
@@ -47,10 +48,11 @@
                         <div class="col-4 text-center mb-2">
                             <label class="d-block p-2 border rounded cursor-pointer">
                                 <input type="radio" asp-for="Input.Profile.AvatarId" value="@option.Id" checked="@(option.Id == "default" ? "checked" : null)" />
+
+                                <!-- Use an external CSS class instead of inline styling. -->
                                 <img src="@AvatarCatalog.ImagePath(option.Id)"
-                                     class="rounded-circle img-fluid d-block mx-auto mt-1"
-                                     alt="Avatar option: @option.Id"
-                                     style="width: 25px; height: 25px; object-fit: cover;" />
+                                     class="rounded-circle img-fluid d-block mx-auto mt-1 avatar-small"
+                                     alt="Avatar option: @option.Id" />
                             </label>
                         </div>
                     }

@@ -464,4 +464,215 @@ public sealed class HttpVotingSecurityTests
 
         await AssertNoVotesAsync(factory);
     }
+
+        /// <summary>
+    /// Verifies that removing a vote from a nonexistent
+    /// discussion returns NotFound.
+    /// </summary>
+    [Fact]
+    public async Task RemoveVoteFromNonexistentDiscussionIsRejected()
+    {
+        using var factory =
+            new AuthenticationWebTestFactory(enableTestUser: true);
+
+        await factory.InitializeDatabaseAsync();
+
+        var (threadId, _, _) = await SeedAsync(factory);
+
+        using var client =
+            factory.AuthenticatedClient("voter-one");
+
+        var token = await TokenAsync(
+            client,
+            $"/Discussion/{threadId}");
+
+        using var response = await PostAsync(
+            client,
+            "/Discussion/999999?handler=RemoveDiscussionVote",
+            token);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        await AssertNoVotesAsync(factory);
+    }
+
+    /// <summary>
+    /// Verifies that posts in deleted discussions cannot
+    /// receive votes.
+    /// </summary>
+    [Fact]
+    public async Task PostInDeletedDiscussionCannotReceiveVote()
+    {
+        using var factory =
+            new AuthenticationWebTestFactory(enableTestUser: true);
+
+        await factory.InitializeDatabaseAsync();
+
+        var (threadId, postId, _) = await SeedAsync(factory);
+
+        using var client =
+            factory.AuthenticatedClient("voter-one");
+
+        var path = $"/Discussion/{threadId}";
+        var token = await TokenAsync(client, path);
+
+        // Soft-delete the discussion.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider
+                .GetRequiredService<ApplicationDbContext>();
+
+            var thread = await db.DiscussionThreads
+                .SingleAsync(t => t.Id == threadId);
+
+            thread.IsDeleted = true;
+
+            await db.SaveChangesAsync();
+        }
+
+        using var response = await PostAsync(
+            client,
+            path + "?handler=VotePost",
+            token,
+            ("postId", postId.ToString()),
+            ("value", "1"));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        await AssertNoVotesAsync(factory);
+    }
+
+    /// <summary>
+    /// Verifies that users cannot remove another user's vote
+    /// by submitting a different user ID.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UserCannotRemoveAnotherUsersVote(bool post)
+    {
+        using var factory =
+            new AuthenticationWebTestFactory(enableTestUser: true);
+
+        await factory.InitializeDatabaseAsync();
+
+        var (threadId, postId, _) = await SeedAsync(factory);
+
+        // Create a vote belonging to the second user.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider
+                .GetRequiredService<ApplicationDbContext>();
+
+            db.Votes.Add(new Vote
+            {
+                ApplicationUserId = "voter-two",
+                DiscussionThreadId = post ? null : threadId,
+                PostId = post ? postId : null,
+                Value = 1
+            });
+
+            await db.SaveChangesAsync();
+        }
+
+        using var client =
+            factory.AuthenticatedClient("voter-one");
+
+        var path = $"/Discussion/{threadId}";
+        var token = await TokenAsync(client, path);
+
+        var handler = post
+            ? "RemovePostVote"
+            : "RemoveDiscussionVote";
+
+        using var response = await PostAsync(
+            client,
+            path + $"?handler={handler}",
+            token,
+            ("postId", postId.ToString()),
+            ("userId", "voter-two"),
+            ("ApplicationUserId", "voter-two"));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        // Confirm that the other user's vote still exists.
+        using var verificationScope =
+            factory.Services.CreateScope();
+
+        var verificationDb = verificationScope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+
+        var vote = await verificationDb.Votes.SingleAsync();
+
+        Assert.Equal("voter-two", vote.ApplicationUserId);
+        Assert.Equal(1, vote.Value);
+    }
+
+    /// <summary>
+    /// Verifies that removing votes requires an antiforgery token.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RemoveVoteWithoutAntiforgeryTokenIsRejected(
+        bool post)
+    {
+        using var factory =
+            new AuthenticationWebTestFactory(enableTestUser: true);
+
+        await factory.InitializeDatabaseAsync();
+
+        var (threadId, postId, _) = await SeedAsync(factory);
+
+        // Create an existing vote.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider
+                .GetRequiredService<ApplicationDbContext>();
+
+            db.Votes.Add(new Vote
+            {
+                ApplicationUserId = "voter-one",
+                DiscussionThreadId = post ? null : threadId,
+                PostId = post ? postId : null,
+                Value = 1
+            });
+
+            await db.SaveChangesAsync();
+        }
+
+        using var client =
+            factory.AuthenticatedClient("voter-one");
+
+        var handler = post
+            ? "RemovePostVote"
+            : "RemoveDiscussionVote";
+
+        var path =
+            $"/Discussion/{threadId}?handler={handler}";
+
+        // Deliberately omit the antiforgery token.
+        using var content = new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["postId"] = postId.ToString()
+            });
+
+        using var response =
+            await client.PostAsync(path, content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        // Verify that the existing vote was not removed.
+        using var verificationScope =
+            factory.Services.CreateScope();
+
+        var verificationDb = verificationScope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+
+        var vote = await verificationDb.Votes.SingleAsync();
+
+        Assert.Equal("voter-one", vote.ApplicationUserId);
+        Assert.Equal(1, vote.Value);
+    }
 }
