@@ -469,3 +469,14 @@ Accessibility testing included:
 
 The final homepage Lighthouse accessibility score was 100%.
 
+# References and Tools
+
+- Course final project assignment and DiscussionBoard starter repository
+- Project repository: https://github.com/WhittCode/DiscussionBoard
+- Microsoft ASP.NET Core documentation: https://learn.microsoft.com/aspnet/core/
+- OWASP ZAP: https://www.zaproxy.org/
+- Betterleaks: https://github.com/betterleaks/betterleaks
+- Bootstrap Icons: https://icons.getbootstrap.com/
+- Docker documentation: https://docs.docker.com/
+- Lighthouse: https://developer.chrome.com/docs/lighthouse/
+

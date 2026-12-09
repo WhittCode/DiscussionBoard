@@ -12,6 +12,11 @@ using Microsoft.Extensions.Logging;
 
 namespace DiscussionBoard.Pages.Discussions;
 
+// ==========================================
+// FINAL PROJECT FEATURE C:
+// VOTING PROPERTIES
+// ==========================================
+
 /// <summary>
 /// Handles displaying discussions, submitting replies,
 /// and voting on discussions and posts.
@@ -82,6 +87,7 @@ public class DetailsModel : PageModel
         [Required, StringLength(10000, MinimumLength = 1)]
         public string Content { get; set; } = string.Empty;
     }
+
 
     /// <summary>
     /// Loads voting summaries for every post in the discussion.

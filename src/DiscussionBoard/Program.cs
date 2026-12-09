@@ -64,10 +64,7 @@ namespace DiscussionBoard
 
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-            // Configure Identity for the local classroom deployment.
-            // Email confirmation is not required because an email
-            // verification service has not been implemented.
-            // Password authentication and authorization remain enabled.
+
             builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
                 {
                     options.SignIn.RequireConfirmedAccount = false;
@@ -129,8 +126,7 @@ namespace DiscussionBoard
 
             var app = builder.Build();
 
-            // Skip startup initialization when running automated tests.
-            // It remains enabled by default for normal application startup.
+
             if (!string.Equals(
                 app.Configuration["StartupInitialization:Enabled"],
                 "false",
@@ -325,8 +321,7 @@ namespace DiscussionBoard
                 app.UseExceptionHandler("/Error");
             }
 
-            // HTTP-only local Docker lab:
-            // HSTS and HTTPS redirection are disabled.
+
             app.UseRouting();
 
             // Security remediation based on the initial OWASP ZAP assessment.

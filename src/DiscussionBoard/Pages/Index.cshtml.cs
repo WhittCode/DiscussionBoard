@@ -4,6 +4,11 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace DiscussionBoard.Pages;
 
+// ==========================================
+// FINAL PROJECT FEATURE D:
+// HOMEPAGE APPLICATION STATISTICS
+// ==========================================
+
 /// <summary>
 /// Displays the homepage and current application statistics.
 /// </summary>

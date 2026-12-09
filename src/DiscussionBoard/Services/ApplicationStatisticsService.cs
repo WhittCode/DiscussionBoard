@@ -4,6 +4,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DiscussionBoard.Services;
 
+// ==========================================
+// FINAL PROJECT FEATURE D:
+// APPLICATION STATISTICS
+// Difficulty: Low
+// ==========================================
+
+
 /// <summary>
 /// Represents the current application statistics.
 /// </summary>

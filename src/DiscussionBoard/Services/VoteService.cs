@@ -8,6 +8,11 @@ using Microsoft.Extensions.Logging;
 
 namespace DiscussionBoard.Services;
 
+// ==========================================
+// FINAL PROJECT FEATURE C:
+// DISCUSSION AND POST VOTING
+// Difficulty: Medium
+// ==========================================
 /// <summary>
 /// Provides operations for voting on discussions and posts.
 /// </summary>
