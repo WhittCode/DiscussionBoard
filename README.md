@@ -345,3 +345,127 @@ CHECK GITHUB
 ```
 
 **Pull when you begin. Commit while you work. Push before you leave.**
+
+
+---------------------------------------
+
+# Final Project by Whittany Godfrey
+
+## Project Overview
+
+DiscussionGame is an ASP.NET Core Razor Pages application that allows registered users to participate in forums,
+create discussions, publish replies, manage their profiles, and vote on discussions and posts.
+
+The application uses ASP.NET Core Identity, Entity Framework Core, SQLite, Serilog, Docker, and Nginx.
+
+## Completed Final Project Features
+
+| Feature | Difficulty | Status |
+| --- | --- | --- |
+| Discussion and Post Voting | Medium | Completed |
+| Application Statistics | Low | Completed |
+| Customized Application Theme | Low | Completed |
+
+### Discussion and Post Voting
+
+- Authenticated users can upvote and downvote discussions and posts.
+- Users can change or remove their existing votes.
+- Vote totals and current selections are displayed.
+- Bootstrap Icons provide thumbs-up and thumbs-down controls.
+- Database constraints prevent duplicate votes for the same user and target.
+- Server-side validation rejects invalid vote values and unavailable targets.
+- Voting operations use POST requests with antiforgery protection.
+- Votes persist in the SQLite database.
+- Successful voting operations and validation failures use structured logging.
+
+### Application Statistics
+
+The homepage includes an arcade-themed scoreboard displaying:
+
+- Total registered users.
+- Total active forums.
+- Total active discussions.
+- Total active posts.
+
+Statistics are calculated from the database using asynchronous aggregation queries through a dedicated application statistics service.
+
+Soft-deleted forums, discussions, posts, and their applicable child content are excluded from the public statistics.
+
+### Customized Application Theme
+
+The application uses a Retro 80s Gaming Forum theme featuring:
+
+- Dark backgrounds with neon purple, pink, and cyan accents.
+- Retro typography and customized navigation.
+- A homepage-exclusive Player One banner.
+- Arcade-inspired decorative characters.
+- Customized buttons, forms, discussion cards, and voting controls.
+- Responsive layouts for desktop and mobile devices.
+- Visible keyboard focus indicators.
+- Accessible voting controls and application statistics.
+- Consistent styling across application and Identity pages.
+
+## Application Security
+
+The application includes the following security protections:
+
+- ASP.NET Core Identity authentication.
+- Role-based administrator authorization.
+- Owner-or-administrator authorization for editing content.
+- Authentication requirements for forum participation.
+- Antiforgery protection for state-changing requests.
+- Server-side input validation.
+- Content Security Policy (CSP).
+- X-Content-Type-Options security header.
+- Permissions-Policy security header.
+- Restricted Nginx server version disclosure.
+- Environment-based administrator credentials.
+- Non-root Docker application execution.
+- Trusted reverse proxy configuration.
+- Structured security and application logging.
+
+### Security Assessment
+
+Betterleaks and OWASP ZAP were used to assess repository secrets and web application security.
+
+The final OWASP ZAP Desktop automated scan reported:
+
+| Risk Level | Findings |
+| --- | ---: |
+| High | 0 |
+| Medium | 0 |
+| Low | 0 |
+| Informational | 3 |
+
+
+## Automated Testing
+
+All existing automated tests continue to pass.
+
+| Testing Category                        | Number of Tests |
+|-----------------------------------------| ---: |
+| Before Final Features application tests | 153 |
+| New voting service tests                | 12 |
+| New voting HTTP security tests          | 19 |
+| New application statistics tests        | 6 |
+| Total automated tests                   | 190 |
+
+Final verification results:
+
+- Build: Successful.
+- Automated tests: 190 passed.
+- Failed tests: 0.
+
+## Accessibility
+
+Accessibility testing included:
+
+- Desktop and mobile layout verification.
+- Keyboard navigation.
+- Visible keyboard focus indicators.
+- Accessible voting control names.
+- Responsive application statistics.
+- Lighthouse accessibility testing.
+
+The final homepage Lighthouse accessibility score was 100%.
+
