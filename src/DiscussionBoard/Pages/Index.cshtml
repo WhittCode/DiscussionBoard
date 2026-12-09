@@ -1,5 +1,4 @@
-﻿
-@page
+﻿@page
 @model IndexModel
 
 @{
@@ -82,3 +81,100 @@
     </p>
 
 </div>
+
+@* Application statistics retrieved from the database. *@
+<section class="arcade-scoreboard mb-5"
+         aria-labelledby="scoreboard-heading">
+
+    <h2 id="scoreboard-heading"
+        class="arcade-scoreboard-title text-center">
+
+        <span aria-hidden="true">★</span>
+        APPLICATION SCOREBOARD
+        <span aria-hidden="true">★</span>
+
+    </h2>
+
+    <p class="text-center arcade-scoreboard-description">
+        Current DiscussionBoard statistics
+    </p>
+
+    @* Responsive statistics cards with readable labels and values.
+       Standard containers prevent invalid definition list markup. *@
+    <div class="row g-3 mb-0">
+
+        @* Registered user count. *@
+        <div class="col-6 col-lg-3">
+            <div class="arcade-stat-card">
+
+                <i class="bi bi-people-fill arcade-stat-icon"
+                   aria-hidden="true"></i>
+
+                <span class="arcade-stat-label">
+                    Registered Users
+                </span>
+
+                <span class="arcade-stat-value">
+                    @Model.Statistics.UserCount.ToString("N0")
+                </span>
+
+            </div>
+        </div>
+
+        @* Active forum count. *@
+        <div class="col-6 col-lg-3">
+            <div class="arcade-stat-card">
+
+                <i class="bi bi-collection arcade-stat-icon"
+                   aria-hidden="true"></i>
+
+                <span class="arcade-stat-label">
+                    Forums
+                </span>
+
+                <span class="arcade-stat-value">
+                    @Model.Statistics.ForumCount.ToString("N0")
+                </span>
+
+            </div>
+        </div>
+
+        @* Active discussion count. *@
+        <div class="col-6 col-lg-3">
+            <div class="arcade-stat-card">
+
+                <i class="bi bi-chat-square-text-fill arcade-stat-icon"
+                   aria-hidden="true"></i>
+
+                <span class="arcade-stat-label">
+                    Discussions
+                </span>
+
+                <span class="arcade-stat-value">
+                    @Model.Statistics.DiscussionCount.ToString("N0")
+                </span>
+
+            </div>
+        </div>
+
+        @* Active post count. *@
+        <div class="col-6 col-lg-3">
+            <div class="arcade-stat-card">
+
+                <i class="bi bi-chat-dots-fill arcade-stat-icon"
+                   aria-hidden="true"></i>
+
+                <span class="arcade-stat-label">
+                    Posts
+                </span>
+
+                <span class="arcade-stat-value">
+                    @Model.Statistics.PostCount.ToString("N0")
+                </span>
+
+            </div>
+        </div>
+
+    </div>
+
+</section>

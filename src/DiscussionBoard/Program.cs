@@ -118,6 +118,11 @@ namespace DiscussionBoard
 
             builder.Services.AddScoped<IVoteService, VoteService>();
 
+            // Register the application statistics service.
+            builder.Services.AddScoped<
+                IApplicationStatisticsService,
+                ApplicationStatisticsService>();
+
             builder.Services.AddScoped<
                 IApplicationAuthorizationService,
                 ApplicationAuthorizationService>();
